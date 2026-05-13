@@ -2,18 +2,18 @@
   "total_requests": 300,
   "availability": 0.9633,
   "error_rate": 0.0367,
-  "latency_p50_ms": 279.34,
-  "latency_p95_ms": 509.8,
-  "latency_p99_ms": 541.92,
-  "fallback_success_rate": 0.9439,
+  "latency_p50_ms": 282.55,
+  "latency_p95_ms": 521.14,
+  "latency_p99_ms": 540.7,
+  "fallback_success_rate": 0.9433,
   "cache_hit_rate": 0.0,
-  "circuit_open_count": 21,
-  "recovery_time_ms": 2880.9171617031097,
-  "estimated_cost": 0.125854,
+  "circuit_open_count": 22,
+  "recovery_time_ms": 3213.5415077209473,
+  "estimated_cost": 0.125788,
   "estimated_cost_saved": 0.0,
   "scenarios": {
     "primary_timeout_100": "pass",
     "primary_flaky_50": "pass",
-    "all_healthy": "fail"
+    "all_healthy": "pass"
   }
 }

@@ -1,5 +1,8 @@
 # Day 10 Reliability Final Report
 
+**Full name**: Lê Hoàng Đạt - 2A202600377  
+**Date submit**: 13/05/2026 
+
 ## 1. Architecture summary
 
 The Reliability Gateway is a production-style proxy layer designed to ensure high availability and cost-efficiency for LLM requests. It implements a multi-layered defense strategy:
