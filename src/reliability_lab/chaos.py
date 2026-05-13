@@ -60,7 +60,7 @@ def calculate_recovery_time_ms(gateway: ReliabilityGateway) -> float | None:
         open_ts: float | None = None
         for entry in breaker.transition_log:
             if entry["to"] == "open" and open_ts is None:
-                open_ts = entry["ts"]
+                open_ts = float(entry["ts"])
             elif entry["to"] == "closed" and open_ts is not None:
                 recovery_times.append((float(entry["ts"]) - open_ts) * 1000)
                 open_ts = None
@@ -82,14 +82,16 @@ def run_scenario(config: LabConfig, queries: list[str], scenario: ScenarioConfig
         if result.cache_hit:
             metrics.cache_hits += 1
             metrics.estimated_cost_saved += 0.001
-        if result.route == "fallback":
-            metrics.fallback_successes += 1
-            metrics.successful_requests += 1
-        elif result.route == "static_fallback":
+        
+        if result.route == "static_fallback":
             metrics.static_fallbacks += 1
             metrics.failed_requests += 1
+        elif "fallback" in result.route:
+            metrics.fallback_successes += 1
+            metrics.successful_requests += 1
         else:
             metrics.successful_requests += 1
+            
         if result.latency_ms:
             metrics.latencies_ms.append(result.latency_ms)
 
@@ -101,11 +103,7 @@ def run_scenario(config: LabConfig, queries: list[str], scenario: ScenarioConfig
 
 
 def run_simulation(config: LabConfig, queries: list[str]) -> RunMetrics:
-    """Run all named scenarios from config, or a default run if none defined.
-
-    TODO(student): Add a cache vs no-cache comparison scenario.
-    Extend with your own custom scenarios (e.g., cost cap near limit).
-    """
+    """Run all named scenarios from config, or a default run if none defined."""
     if not config.scenarios:
         default_scenario = ScenarioConfig(name="default", description="baseline run")
         metrics = run_scenario(config, queries, default_scenario)
@@ -116,9 +114,21 @@ def run_simulation(config: LabConfig, queries: list[str]) -> RunMetrics:
     for scenario in config.scenarios:
         result = run_scenario(config, queries, scenario)
 
-        # TODO(student): Define pass/fail criteria per scenario.
-        # Example: primary_timeout_100 passes if fallback_success_rate > 0.9
-        passed = result.successful_requests > 0
+        # Pass/fail criteria per scenario
+        passed = False
+        success_rate = (result.successful_requests) / result.total_requests
+        
+        if scenario.name == "primary_timeout_100":
+            # Passes if we successfully routed to fallback or cache
+            passed = success_rate > 0.9
+        elif scenario.name == "primary_flaky_50":
+            # Passes if we still have decent success rate
+            passed = success_rate > 0.7
+        elif scenario.name == "all_healthy":
+            passed = success_rate > 0.95
+        else:
+            passed = success_rate > 0.8
+            
         combined.scenarios[scenario.name] = "pass" if passed else "fail"
 
         combined.total_requests += result.total_requests
