@@ -1,9 +1,10 @@
 from __future__ import annotations
 
-import copy
 import json
 import random
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Any
 
 from reliability_lab.cache import ResponseCache, SharedRedisCache
 from reliability_lab.circuit_breaker import CircuitBreaker
@@ -70,13 +71,20 @@ def calculate_recovery_time_ms(gateway: ReliabilityGateway) -> float | None:
 
 
 def run_scenario(config: LabConfig, queries: list[str], scenario: ScenarioConfig) -> RunMetrics:
-    """Run a single named chaos scenario."""
+    """Run a single named chaos scenario with concurrency."""
     gateway = build_gateway(config, scenario.provider_overrides or None)
     metrics = RunMetrics()
     request_count = config.load_test.requests
-    for _ in range(request_count):
+    concurrency = config.load_test.concurrency or 1
+
+    def send_request(_: Any) -> Any:
         prompt = random.choice(queries)
-        result = gateway.complete(prompt)
+        return gateway.complete(prompt)
+
+    with ThreadPoolExecutor(max_workers=concurrency) as executor:
+        results = list(executor.map(send_request, range(request_count)))
+
+    for result in results:
         metrics.total_requests += 1
         metrics.estimated_cost += result.estimated_cost
         if result.cache_hit:
@@ -100,6 +108,7 @@ def run_scenario(config: LabConfig, queries: list[str], scenario: ScenarioConfig
     )
     metrics.recovery_time_ms = calculate_recovery_time_ms(gateway)
     return metrics
+
 
 
 def run_simulation(config: LabConfig, queries: list[str]) -> RunMetrics:
