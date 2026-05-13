@@ -47,10 +47,12 @@ $env:PYTHONPATH="src"; pytest tests/test_redis_cache.py
 
 ```bash
 # 1. Chạy mô phỏng (tạo ra reports/metrics.json)
-$env:PYTHONPATH="src"; python scripts/run_chaos.py
+# Hệ thống sẽ chạy 200 requests cho mỗi kịch bản với concurrency=10 (Stretch Goal)
+$env:PYTHONPATH="src"; .venv\Scripts\python scripts/run_chaos.py
 
 # 2. Tạo báo cáo markdown (tạo ra reports/final_report.md)
-python scripts/generate_report.py
+# Báo cáo sẽ tự động đánh giá các chỉ số dựa trên SLO mục tiêu
+.venv\Scripts\python scripts/generate_report.py
 ```
 
 ## 6. Cấu hình hệ thống
